@@ -72,6 +72,15 @@ test("checkout never leaves the token in the git config", () => {
   expect(persisting).toEqual([]);
 });
 
+test("the release commit drops the workspace bun.lock before it is committed", () => {
+  const publish = steps.find(({ step }) => step.run?.includes('HEAD:refs/heads/release'));
+  expect(publish).toBeDefined();
+  const run = publish!.step.run!;
+  const drop = run.search(/\bgit rm --cached\b[^\n]*\sbun\.lock\b/);
+  expect(drop).toBeGreaterThanOrEqual(0);
+  expect(drop).toBeLessThan(run.search(/\bgit commit\b/));
+});
+
 test("a step that pushes authenticates git itself, before the push", async () => {
   const unauthenticated: string[] = [];
   for (const { label, step } of steps) {
